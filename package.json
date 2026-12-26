@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint src scripts",
     "test": "vitest run",
-    "sim": "tsx scripts/balance_sim.ts"
+    "sim": "tsx scripts/balance_sim.ts",
+    "smoke": "tsx scripts/smoke.ts"
   },
   "dependencies": {
     "@fontsource/cinzel": "^5.1.0",
