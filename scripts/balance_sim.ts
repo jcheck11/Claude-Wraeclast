@@ -21,7 +21,7 @@ const SCENARIOS = [{ tier: 0, points: 0 }, { tier: 3, points: 4 }, { tier: 8, po
 const NODE_PRIORITY: Record<AscendancyId, string[]> = {
   earthshaker: ['es_ancestral_aftershock', 'es_hulking_form', 'es_crushing_impacts', 'es_mysterious_lineage'],
   warbringer: ['wb_answered_call', 'wb_anvils_weight', 'wb_imploding_impacts', 'wb_turtle_charm'],
-  lich: ['li_soulless_form', 'li_price_of_power', 'li_eternal_life', 'li_rupture_the_soul'],
+  lich: ['li_soulless_form', 'li_eternal_life', 'li_price_of_power', 'li_rupture_the_soul'],
   infernalist: ['in_loyal_hellhound', 'in_grinning_immolation', 'in_pyromantic_pact', 'in_altered_flesh'],
   tactician: ['ta_watch_how', 'ta_polish', 'ta_right_where', 'ta_solid_plan'],
   witchhunter: ['wh_pitiless_killer', 'wh_judge_jury', 'wh_sorcery_ward', 'wh_zealous_inquisition'],

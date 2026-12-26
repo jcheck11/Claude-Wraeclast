@@ -4,6 +4,7 @@ import { currentMove, dodgeCost, whyCannotDodge } from '../src/engine/combat';
 import { CURRENCY_IDS, whyCannotCraft } from '../src/engine/crafting';
 import { previewCardResolution, previewEnemyIntent } from '../src/engine/damage';
 import { reachableNodes } from '../src/engine/mapGen';
+import { globalTriggers } from '../src/engine/modifiers';
 import { pathTo, whyCannotAllocate, weaponPoints } from '../src/engine/passiveTree';
 import { eventOptionBlocked, flaskUse, removalCost, whyCannotSocket, whyCannotToggleSpirit } from '../src/engine/run';
 import { spiritCost } from '../src/engine/stats';
@@ -88,6 +89,17 @@ function combat(run: RunState): GameAction {
   return best?.action ?? { type: 'END_TURN' };
 }
 
+/** Previews show the card alone, so count what reloading triggers: energy, cards and Guard from passives, gear or Ascendancy. */
+function reloadPayoff(run: RunState): number {
+  const c = run.combat!;
+  let v = 0;
+  for (const { trigger: t } of globalTriggers(run, c.activeWeaponSet)) {
+    if (t.on !== 'on_reload' || (t.oncePerTurn && c.firedTriggers.includes(t.id))) continue;
+    for (const e of t.effects) v += e.kind === 'energy' ? 5 * e.amount : e.kind === 'draw' ? 3 * e.amount : e.kind === 'guard' ? 0.5 * e.amount : 0;
+  }
+  return v;
+}
+
 function scorePlay(run: RunState, card: CombatCard, target: string | undefined, list: readonly Threat[], exposed: number): number {
   const c = run.combat!;
   const p = previewCardResolution(run, card, target, false);
@@ -123,7 +135,7 @@ function scorePlay(run: RunState, card: CombatCard, target: string | undefined, 
     if (s.kind === 'heal') v += Math.min(run.maxHp - run.hp, s.amount) * 1.1;
     if (s.kind === 'self_damage') v -= s.amount * 1.1;
     if (s.kind === 'evasion') v += Math.min(exposed, Math.max(0, ...list.map((t) => t.damage))) * danger + 1.5;
-    if (s.kind === 'reload') v += Math.max(0, c.player.maxAmmo - c.player.ammo) * 1.6 - 1;
+    if (s.kind === 'reload') v += Math.max(0, c.player.maxAmmo - c.player.ammo) * 1.6 - 1 + reloadPayoff(run);
     if (s.kind === 'ammo') v += c.player.ammo < c.player.maxAmmo ? 1.5 : 0;
     if (s.kind === 'companion' && s.action === 'empower') v += s.amount * 3;
     if (s.kind === 'companion' && s.action === 'summon') v += 6;

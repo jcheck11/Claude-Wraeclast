@@ -1,5 +1,5 @@
 import { Cards, Relics } from '../content';
-import { affixText, hasKeyword } from './cards';
+import { affixText, cardTags, hasKeyword } from './cards';
 import { AFFLICTIONS } from './combat';
 import { corruptionText } from './crafting';
 import type { AilmentId, CardEffect, CardInstance, EffectCondition, EnemyMove, LockId, QuestObjective, ScaleKey, StatusId, SupportDef } from './types';
@@ -105,6 +105,27 @@ export function cardLines(card: CardInstance): string[] {
   if (kws.length > 0) lines.push(kws.join(', '));
   return lines;
 }
+/** One entry per keyword, status and ailment the card uses, for its tooltip. */
+export function cardGlossary(card: CardInstance): { name: string; text: string }[] {
+  const def = Cards.get(card.defId);
+  const out = new Map<string, string>();
+  const tags = cardTags(card);
+  if (hasKeyword(card, 'Innate')) out.set('Innate', 'Always in your opening hand.');
+  if (hasKeyword(card, 'Retain')) out.set('Retain', 'Stays in your hand at the end of your turn.');
+  if (hasKeyword(card, 'Exhaust')) out.set('Exhaust', 'Removed until the end of combat once played.');
+  if (tags.includes('Sly')) out.set('Sly', '30% More damage as the first card you play each turn.');
+  if (def.weaponSet) out.set(`Set ${def.weaponSet === 1 ? 'I' : 'II'}`, 'Playing it switches to this Weapon Set first, along with its passives.');
+  if (def.ammoCost) out.set('Ammo', 'Needs loaded Ammo. Reload to refill.');
+  for (const e of def.effects) {
+    if (e.kind === 'status') out.set(STATUS_INFO[e.status].name, STATUS_INFO[e.status].text(e.value));
+    if (e.kind === 'dot' || e.kind === 'consume_dot') out.set(AILMENT_INFO[e.dot].name, AILMENT_INFO[e.dot].text);
+    if (e.kind === 'doom') out.set(AILMENT_INFO.doom.name, AILMENT_INFO.doom.text);
+    if (e.kind === 'buildup') out.set(AILMENT_INFO[e.lock].name, AILMENT_INFO[e.lock].text);
+    if (e.kind === 'armor_break') out.set('Break Armor', 'Lowers Armor for the rest of combat. Below 0, the target takes more Physical damage.');
+    if (e.kind === 'evasion') out.set('Evasion Charge', 'Negates the next single hit, or halves a multi-hit or Slam.');
+  }
+  return [...out].map(([name, text]) => ({ name, text }));
+}
 export const affixLines = (o: { affixes: { id: string; name: string; value: number }[] }): string[] => o.affixes.map((a) => affixText(a.id, a.value));
 export const corruptionLine = (o: CardInstance): string | null => (o.corruption ? corruptionText(o.corruption, 'card') : null);
 
@@ -126,5 +147,5 @@ export function enemyMoveText(m: EnemyMove): string {
   if (m.playerStatus) parts.push(`Makes you ${STATUS_INFO[m.playerStatus.id].name}${turnsText(m.playerStatus.turns)}`);
   if (m.playerDot) parts.push(`Inflicts ${AILMENT_INFO[m.playerDot.id].name} ${m.playerDot.perTurn}${turnsText(m.playerDot.turns)}`);
   if (m.affliction) parts.push(`Afflicts ${plural(m.affliction.count, 'card')} with ${AFFLICTIONS[m.affliction.id].name}`);
-  return parts.join('. ') || 'Biding its time';
+  return parts.length > 0 ? `${parts.join('. ')}.` : '';
 }

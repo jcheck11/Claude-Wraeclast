@@ -19,7 +19,7 @@ export function backdropUrl(key: BiomeKey): string {
   const mix = (a: string, d: string, k: number): string => {
     const p = (h: string): number[] => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
     const [x, y] = [p(a), p(d)];
-    return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * k)).join(',')})`;
+    return `#${x.map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, '0')).join('')}`;
   };
   const sky = c.createLinearGradient(0, 0, 0, H);
   sky.addColorStop(0, mix(b.sky, '#000000', 0.45));

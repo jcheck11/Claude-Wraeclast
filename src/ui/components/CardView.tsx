@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { AFFLICTIONS } from '../../engine/combat';
 import { Cards, Supports } from '../../content';
 import { cardTags } from '../../engine/cards';
-import { affixLines, cardLines, corruptionLine, supportLine } from '../../engine/describe';
+import { affixLines, cardGlossary, cardLines, corruptionLine, supportLine } from '../../engine/describe';
 import type { CardInstance, CombatCard, Rarity } from '../../engine/types';
 import { hashString, mulberry32 } from '../../engine/rng';
 import { cardArtUrl } from '../art/cardArt';
@@ -71,7 +71,7 @@ export function CardView({ card, cost, live, dimmed, selected, onSocket }: Props
       <div className="absolute left-[9px] right-[9px] top-[7px] flex h-[26px] items-center justify-center pl-6 pr-2 text-center font-display font-bold leading-[1.05]" style={{ color: RARITY_TEXT[card.rarity], fontSize: def.name.length > 19 ? 10 : def.name.length > 14 ? 11.5 : 12.5 }}>{def.name}</div>
       <div className="absolute left-[9px] top-[34px] h-[86px] w-[154px] border border-black bg-cover bg-center" style={{ backgroundImage: `url(${cardArtUrl(def.id, def.tags)})` }} />
       {live && <div className="num absolute left-[9px] top-[101px] flex h-[19px] w-[154px] items-center justify-center gap-2 bg-black/75 text-[11px] font-bold">{live}</div>}
-      <div className="absolute inset-x-[9px] top-[122px] truncate text-center text-[9.5px] font-semibold text-ash">{tags.length > 0 ? tags.filter((t) => t !== 'Ammo' || !def.ammoCost).join(' · ') : def.tier}</div>
+      <div className="absolute inset-x-[9px] top-[122px] truncate text-center font-semibold text-ash" style={{ fontSize: tags.join().length > 28 ? 8 : 9.5 }}>{tags.length > 0 ? tags.filter((t) => t !== 'Ammo' || !def.ammoCost).join(' · ') : def.tier}</div>
       <div className="absolute left-[11px] top-[138px] flex h-[104px] flex-col justify-center gap-[2px] text-center leading-[1.24] text-bone" style={{ fontSize: textSize, right: sockets.length > 0 ? 21 : 11 }}>
         {lines.map((l, i) => <div key={i} className={/^(Innate|Retain|Exhaust|Unplayable)/.test(l) ? 'font-semibold text-gold' : undefined}>{l}</div>)}
         {(card.affixes.length > 0 || card.corruption) && <div className="num text-[9px] font-bold" style={{ color: card.corruption ? '#ff7a6a' : RARITY_TEXT[card.rarity] }}>{[card.affixes.length > 0 ? `${card.affixes.length} Affix${card.affixes.length > 1 ? 'es' : ''}` : '', card.corruption ? 'Corrupted' : ''].filter(Boolean).join(' · ')}</div>}
@@ -122,6 +122,7 @@ export function CardDetails({ card, extra }: { card: CardInstance | CombatCard; 
   for (const l of affixLines(card)) rows.push(<div key={l} style={{ color: RARITY_TEXT[card.rarity] }}>{l}</div>);
   if (corrupt) rows.push(<div key="corrupt"><b className="text-[#ff7a6a]">Corrupted.</b> {corrupt}</div>);
   for (const id of card.socketedSupportIds) rows.push(<div key={id} className="flex gap-2"><GemIcon id={id} size={15} /><span><b>{Supports.get(id).name}.</b> {Supports.get(id).description}</span></div>);
+  for (const g of cardGlossary(card)) rows.push(<div key={g.name}><b className="text-gold">{g.name}.</b> {g.text}</div>);
   if (extra) rows.push(<div key="extra">{extra}</div>);
   if (rows.length === 0) return null;
   return <div className="flex flex-col gap-1.5"><div className="font-display font-bold" style={{ color: RARITY_TEXT[card.rarity] }}>{def.name}</div>{rows}</div>;

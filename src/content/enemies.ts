@@ -106,9 +106,9 @@ const BOSS_BASE: EnemyDef[] = [
  * act; these multipliers set the absolute difficulty curve. Ailment Threshold follows HP so lock frequency is unaffected.
  */
 const DIALS: Record<EnemyDef['tier'], Record<1 | 2 | 3, { hp: number; damage: number }>> = {
-  standard: { 1: { hp: 2.3, damage: 2.05 }, 2: { hp: 2.35, damage: 1.85 }, 3: { hp: 2.8, damage: 1.9 } },
-  elite: { 1: { hp: 2.55, damage: 2.15 }, 2: { hp: 2.4, damage: 1.9 }, 3: { hp: 2.8, damage: 1.9 } },
-  boss: { 1: { hp: 2.9, damage: 2.3 }, 2: { hp: 2.4, damage: 1.85 }, 3: { hp: 3.05, damage: 1.9 } },
+  standard: { 1: { hp: 2.32, damage: 2.06 }, 2: { hp: 2.25, damage: 1.78 }, 3: { hp: 2.9, damage: 2.03 } },
+  elite: { 1: { hp: 2.55, damage: 2.17 }, 2: { hp: 2.3, damage: 1.83 }, 3: { hp: 2.9, damage: 2.03 } },
+  boss: { 1: { hp: 2.92, damage: 2.31 }, 2: { hp: 2.3, damage: 1.8 }, 3: { hp: 3.25, damage: 2.05 } },
 };
 const tuned = (e: EnemyDef): EnemyDef => {
   const d = DIALS[e.tier][e.act];

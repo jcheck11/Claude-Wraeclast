@@ -1,4 +1,4 @@
-import { Cards } from '../content';
+import { Cards, Enemies } from '../content';
 import { cardTags, getCardCost, type CardCost } from './cards';
 import { BASE_CRIT } from './stats';
 import {
@@ -732,16 +732,30 @@ export function computeEnemyHit(run: RunState, enemy: EnemyState, move: EnemyMov
   return { hits: move.hits ?? 1, perHit, chaosPart: Math.min(perHit, floorSafe(chaos)), elementalPart: Math.min(perHit, floorSafe(elemental)), damageType: type };
 }
 
-export interface IntentPreview extends EnemyHit { total: number; evaded: 'none' | 'negated' | 'halved' }
-/** Intent badge numbers including the effect of the player's current Evasion Charges. */
+export interface IntentPreview extends EnemyHit { total: number; evaded: 'none' | 'negated' | 'halved'; /** 2 when Hasted acts again this turn. */ acts: number }
+/** Hasted enemies act twice on every third turn. */
+const actsThisTurn = (run: RunState, e: EnemyState): number => (e.rareMods.includes('rm_hasted') && run.combat!.turn % 3 === 0 ? 2 : 1);
+/** Evasion Charges left when this enemy attacks: enemies act in order and each earlier attack spends one. */
+function chargesFacing(run: RunState, enemy: EnemyState): number {
+  let charges = run.combat!.player.evasionCharges;
+  for (const e of run.combat!.enemies) {
+    if (e.id === enemy.id || charges <= 0) break;
+    if (e.hp <= 0 || e.locks.stun || e.locks.freeze || e.locks.electrocute) continue;
+    if (Enemies.get(e.defId).moves.find((m) => m.id === e.intentId)?.damage !== undefined) charges -= actsThisTurn(run, e);
+  }
+  return Math.max(0, charges);
+}
+/** Intent badge numbers including the Evasion Charges that will still be there when this enemy attacks. */
 export function previewEnemyIntent(run: RunState, enemy: EnemyState, move: EnemyMove, mods?: readonly Modifier[]): IntentPreview | null {
   if (move.damage === undefined) return null;
   const m = mods ?? globalModifiers(run, run.combat!.activeWeaponSet);
   const hit = computeEnemyHit(run, enemy, move, m);
-  const charges = run.combat!.player.evasionCharges;
+  const charges = chargesFacing(run, enemy);
   const evaded = charges > 0 ? evasionOutcome(move, m) : 'none';
   const perHit = evaded === 'negated' ? 0 : evaded === 'halved' ? Math.floor(hit.perHit / 2) : hit.perHit;
-  return { ...hit, perHit, total: perHit * hit.hits, evaded };
+  const acts = actsThisTurn(run, enemy);
+  const again = acts > 1 ? (charges > 1 ? perHit : hit.perHit) : 0;
+  return { ...hit, perHit, total: (perHit + again) * hit.hits, evaded, acts };
 }
 
 /** One Evasion Charge negates a single hit, halves a multi-hit or Slam, and fully evades Slams with Acrobatics. */

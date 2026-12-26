@@ -71,7 +71,7 @@ export function App() {
       {shown && modal === 'deck' && <DeckModal run={shown} />}
       {modal === 'archive' && <ArchiveModal />}
       {modal === 'settings' && <SettingsModal />}
-      {toast && <div role="status" className="panel anim-rise fixed bottom-6 left-1/2 z-[90] max-w-[560px] -translate-x-1/2 border-gold px-5 py-3 font-semibold">{toast}</div>}
+      {toast && <div role="status" className="panel anim-rise fixed left-1/2 top-[66px] z-[90] max-w-[560px] -translate-x-1/2 border-gold px-5 py-3 font-semibold">{toast}</div>}
       <TipLayer />
     </div>
   );

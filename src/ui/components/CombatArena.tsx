@@ -56,9 +56,9 @@ function EnemyPanel({ run, enemy, delta, crit, targetable, hot, size, onPick, on
   return (
     <div className="relative flex min-w-0 flex-col items-center justify-end" style={{ width: wide, zIndex: hot ? 5 : 1 }}>
       {!dead && (
-        <Tip as="div" className="z-10 mb-1 flex" content={locked ? <TipText title="Locked down">This enemy skips its next action, then resists the same effect for a turn.</TipText> : <TipText title={move.name}>{intent && <span className="num font-bold">{intent.hits > 1 ? `${intent.perHit} x ${intent.hits} = ${intent.total}` : intent.total} damage to you{intent.evaded !== 'none' ? ` (${intent.evaded} by Evasion)` : ''}. </span>}{enemyMoveText({ ...move, damage: undefined })}</TipText>}>
+        <Tip as="div" className="z-10 mb-1 flex" content={locked ? <TipText title="Locked down">This enemy skips its next action, then resists the same effect for a turn.</TipText> : <TipText title={move.name}>{intent && <span className="num font-bold">{intent.hits > 1 && intent.acts === 1 ? `${intent.perHit} x ${intent.hits} = ${intent.total}` : intent.total} {intent.damageType} damage to you{intent.acts > 1 ? ', acting twice' : ''}{intent.evaded !== 'none' ? ` (${intent.evaded} by Evasion)` : ''}. </span>}{enemyMoveText({ ...move, damage: undefined }) || (!intent && 'Biding its time.')}</TipText>}>
           <div tabIndex={0} data-intent={move.kind} className={`flex items-center gap-1.5 rounded border px-2 py-1 ${locked ? 'border-veil bg-[#122430] text-[#bfe8ff]' : intent ? 'border-[#a34a3c] bg-[#2b1210] text-[#ffc0b0]' : 'border-seam bg-crypt text-bone'}`}>
-            {locked ? <span className="text-[12px] font-bold">Skips turn</span> : <><IntentIcon kind={move.kind} />{intent && <span className="num text-[16px] font-bold">{intent.hits > 1 ? `${intent.perHit}x${intent.hits}` : intent.total}</span>}{!intent && <span className="text-[12px] font-semibold">{move.name}</span>}</>}
+            {locked ? <span className="text-[12px] font-bold">Skips turn</span> : <><IntentIcon kind={move.kind} />{intent && <span className="num text-[16px] font-bold">{intent.hits > 1 && intent.acts === 1 && intent.total > 0 ? `${intent.perHit}x${intent.hits}` : intent.total}</span>}{!intent && <span className="text-[12px] font-semibold">{move.name}</span>}</>}
           </div>
         </Tip>
       )}
@@ -67,8 +67,9 @@ function EnemyPanel({ run, enemy, delta, crit, targetable, hot, size, onPick, on
         {targetable && <span className={`absolute bottom-[8%] left-1/2 h-[26px] w-[78%] -translate-x-1/2 rounded-[50%] border-2 ${hot ? 'border-[#ffe2a3] shadow-[0_0_22px_#d0a448]' : 'anim-pulse border-gold/60'}`} />}
         <span className="pointer-events-none absolute bottom-0 left-1/2 -translate-x-1/2"><Sprite id={enemy.id} seedId={enemy.defId} spec={def.sprite} size={size} flip pose={{ frozen: enemy.locks.freeze, stunned: enemy.locks.stun, electrocuted: enemy.locks.electrocute, rareElite: enemy.tier === 'elite' }} /></span>
       </button>
+      {dead && <div className="-mt-2 h-[96px]" />}
       {!dead && (
-        <div className="z-10 -mt-2 flex w-full flex-col gap-[3px]" style={{ maxWidth: enemy.tier === 'boss' ? 280 : 168 }}>
+        <div className="z-10 -mt-2 flex h-[96px] w-full flex-col gap-[3px] [&>*]:flex-none" style={{ maxWidth: enemy.tier === 'boss' ? 280 : 168 }}>
           <div className="truncate text-center font-display text-[12.5px] font-bold leading-tight" style={{ color: enemy.tier === 'boss' ? '#ff9a86' : enemy.tier === 'elite' ? '#f0cc6a' : '#e4dac6', textShadow: '0 1px 4px #000' }}>{enemy.name}</div>
           {(enemy.rareMods.length > 0 || def.phases.length > 1) && (
             <div className="flex flex-wrap justify-center gap-1">
@@ -154,7 +155,7 @@ export function CombatArena({ run }: { run: RunState }) {
   const [box, setBox] = useState({ w: 1280, h: 666 });
   const cls = CLASSES[run.classId];
   const p = c.player;
-  const spriteSize = Math.max(170, Math.min(330, box.h * 0.36));
+  const spriteSize = Math.max(170, Math.min(400, box.h * 0.36));
   const alive = c.enemies.filter((e) => e.hp > 0);
   const live = real?.combat ? real : null;
 
@@ -337,7 +338,7 @@ export function CombatArena({ run }: { run: RunState }) {
   };
 
   const hand = c.hand;
-  const spread = Math.min(CARD_W - 26, (box.w - 500) / Math.max(1, hand.length));
+  const spread = Math.min(CARD_W - 26, (box.w - 560 - CARD_W) / Math.max(1, hand.length - 1));
   const fan = Math.min(5, 30 / Math.max(1, hand.length));
   const dodge = live ? whyCannotDodge(live) : 'Wait';
   const set = c.activeWeaponSet;
@@ -357,7 +358,7 @@ export function CombatArena({ run }: { run: RunState }) {
             <div data-entity={PLAYER_ID} className="relative flex w-[190px] items-end justify-center" style={{ height: spriteSize * 0.94 }}>
               <span className="pointer-events-none absolute bottom-0 left-1/2 -translate-x-1/2"><Sprite id={PLAYER_ID} seedId={run.classId} spec={cls.sprite} size={spriteSize * 1.08} /></span>
             </div>
-            <div className="z-10 -mt-2 flex w-[196px] flex-col gap-[3px]">
+            <div className="z-10 -mt-2 flex h-[86px] w-[196px] flex-col gap-[3px] [&>*]:flex-none">
               <Bar title="Your health" value={run.hp} max={run.maxHp} height={18} color="linear-gradient(180deg,#cf4a42,#7e1d1c)" label={`${run.hp} / ${run.maxHp}`} />
               {p.maxEnergyShield > 0 && <Bar title="Your Energy Shield" value={p.energyShield} max={p.maxEnergyShield} height={13} color="linear-gradient(180deg,#76bde8,#2b5f86)" label={`${p.energyShield} / ${p.maxEnergyShield}`} />}
               <div className="flex min-h-[20px] flex-wrap justify-center gap-1">
@@ -371,7 +372,7 @@ export function CombatArena({ run }: { run: RunState }) {
             </div>
           </div>
           {comp && (
-            <div className="-ml-5 flex w-[118px] flex-col items-center" style={{ opacity: comp.respawnIn > 0 ? 0.45 : 1 }}>
+            <div className="ml-1 flex w-[112px] flex-col items-center" style={{ opacity: comp.respawnIn > 0 ? 0.45 : 1 }}>
               <div data-entity={COMPANION_ID} className="relative flex w-full justify-center" style={{ height: spriteSize * 0.72 }}><span className="pointer-events-none absolute bottom-0 left-1/2 -translate-x-1/2">{comp.respawnIn === 0 && <Sprite id={COMPANION_ID} seedId={comp.sprite} spec={companionSprite(comp.sprite)} size={spriteSize * 0.95} />}</span></div>
               <Tip as="div" className="z-10 -mt-1 flex w-full flex-col items-center gap-[3px]" content={<TipText title={comp.name}>{comp.respawnIn > 0 ? `Returns in ${comp.respawnIn} turns.` : `Attacks a random enemy for ${companionDamage(run)}${comp.hits > 1 ? ` x ${comp.hits}` : ''} at the end of your turn.`}{comp.interceptsHits && ' Intercepts hits aimed at you.'}</TipText>}>
                 <Bar title={`${comp.name} health`} value={comp.hp} max={comp.maxHp} height={13} color="linear-gradient(180deg,#8fb06a,#3c5a2a)" label={comp.respawnIn > 0 ? 'Down' : `${comp.hp} / ${comp.maxHp}`} />

@@ -140,6 +140,20 @@ describe('enemy intents', () => {
       expect(hp - next.hp, mods.join()).toBe(expected);
     }
   });
+  it('spends one Evasion Charge per attack, in acting order, and counts Hasted turns twice', () => {
+    for (const [charges, hasted] of [[1, false], [2, false], [1, true], [3, true]] as const) {
+      const run = newRun('titan');
+      fight(run, [dummy(run, { id: 'a', rareMods: hasted ? ['rm_hasted'] : [] }), dummy(run, { id: 'b' })]);
+      run.combat!.turn = 3;
+      run.combat!.player.evasionCharges = charges;
+      const [a, b] = run.combat!.enemies.map((e) => previewEnemyIntent(run, e, currentMove(e))!);
+      const hp = run.hp;
+      const next = stepRun(run, { type: 'END_TURN' }, META).state;
+      expect(a.evaded).toBe('negated');
+      expect(b.evaded).toBe(charges > (hasted ? 2 : 1) ? 'negated' : 'none');
+      expect(hp - next.hp, `${charges} charges, hasted ${hasted}`).toBe(a.total + b.total);
+    }
+  });
   it('accounts for Weak, Vulnerable and Evasion', () => {
     const run = newRun('titan');
     fight(run, [dummy(run)]);
